@@ -1,0 +1,32 @@
+╔═════════════════════════ Variables for noire-atelier ════════════════════════╗
+║ DATABASE_URL                      │ postgresql://                            ║
+║                                   │ postgres:HNcMFuQvgEeRwHIGaWwZdCbbaxGElNP ║
+║                                   │ I@postgres.railway.internal:5432/railway ║
+║──────────────────────────────────────────────────────────────────────────────║
+║ RAILPACK_INSTALL_CMD              │ npm install --legacy-peer-deps           ║
+║──────────────────────────────────────────────────────────────────────────────║
+║ RAILWAY_ENVIRONMENT               │ production                               ║
+║──────────────────────────────────────────────────────────────────────────────║
+║ RAILWAY_ENVIRONMENT_ID            │ 33d9c099-891f-49a2-a3f2-e6e531616a40     ║
+║──────────────────────────────────────────────────────────────────────────────║
+║ RAILWAY_ENVIRONMENT_NAME          │ production                               ║
+║──────────────────────────────────────────────────────────────────────────────║
+║ RAILWAY_PRIVATE_DOMAIN            │ noire-atelier.railway.internal           ║
+║──────────────────────────────────────────────────────────────────────────────║
+║ RAILWAY_PROJECT_ID                │ 30d0932c-18e3-48f1-826b-ec974fe8df8e     ║
+║──────────────────────────────────────────────────────────────────────────────║
+║ RAILWAY_PROJECT_NAME              │ easygoing-endurance                      ║
+║──────────────────────────────────────────────────────────────────────────────║
+║ RAILWAY_PUBLIC_DOMAIN             │ noire-atelier-production.up.railway.app  ║
+║──────────────────────────────────────────────────────────────────────────────║
+║ RAILWAY_SERVICE_ID                │ d384ccaa-c060-4dee-a3dc-8af0c604ef17     ║
+║──────────────────────────────────────────────────────────────────────────────║
+║ RAILWAY_SERVICE_NAME              │ noire-atelier                            ║
+║──────────────────────────────────────────────────────────────────────────────║
+║ RAILWAY_SERVICE_NOIRE_ATELIER_URL │ noire-atelier-production.up.railway.app  ║
+║──────────────────────────────────────────────────────────────────────────────║
+║ RAILWAY_STATIC_URL                │ noire-atelier-production.up.railway.app  ║
+║──────────────────────────────────────────────────────────────────────────────║
+║ SESSION_SECRET                    │ noire_atelier_rahasia_123                ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+

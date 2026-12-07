@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Shop — DRAEVEN</title>
+  <style>
+    body { background: #080808; color: white; font-family: sans-serif; padding: 2rem; }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; padding-bottom: 1rem; margin-bottom: 2rem; }
+    .header a { color: white; text-decoration: none; margin-left: 1rem; transition: 0.2s; }
+    .header a:hover { color: silver; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 2rem; }
+    .card { background: #111; border: 1px solid #222; padding: 1rem; text-align: center; transition: 0.3s; display: flex; flex-direction: column; justify-content: space-between; }
+    .card:hover { border-color: silver; transform: translateY(-5px); }
+    .card img { width: 100%; height: 300px; object-fit: cover; background: #1a1a1a; margin-bottom: 1rem; display: block; cursor: pointer; }
+    .card h3 { font-size: 1rem; margin-bottom: 0.5rem; }
+    .card a { text-decoration: none; color: inherit; }
+    .price { color: silver; font-weight: bold; margin-bottom: 1rem; }
+    button { background: white; color: black; border: none; padding: 0.5rem 1rem; cursor: pointer; font-weight: bold; width: 100%; margin-top: 0.5rem; transition: 0.2s; }
+    button:hover { background: #ccc; }
+    .search-box { padding: 0.5rem; width: 300px; background: #111; border: 1px solid #444; color: white; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>DRAEVEN SHOP</h1>
+    <div>
+      <a href="/">Home</a>
+      <a href="/cart.html">Cart 🛒</a>
+      <a href="/login.html" id="authLink">Login</a>
+      <a href="#" id="logoutBtn" style="display:none;">Logout</a>
+    </div>
+  </div>
+
+  <!-- Filter & Search -->
+  <div style="margin-bottom: 2rem;">
+    <input type="text" id="search" class="search-box" placeholder="Cari produk gothic..." onkeypress="handleEnter(event)">
+    <button onclick="loadProducts()" style="width: auto;">Cari</button>
+  </div>
+
+  <!-- Grid Produk -->
+  <div class="grid" id="productGrid"></div>
+
+  <script>
+    // --- 1. CEK STATUS LOGIN (Merubah Link & Munculkan Tombol Logout) ---
+    async function checkLogin() {
+      const res = await fetch('/api/auth/me');
+      const data = await res.json();
+      const authLink = document.getElementById('authLink');
+      const logoutBtn = document.getElementById('logoutBtn');
+
+      if (data.user) {
+        // Jika login, ganti teks jadi nama user dan arahkan ke riwayat pesanan
+        authLink.textContent = data.user.name;
+        authLink.href = '/account.html'; 
+        logoutBtn.style.display = 'inline'; // Munculkan tombol logout
+      } else {
+        authLink.textContent = 'Login';
+        authLink.href = '/login.html';
+        logoutBtn.style.display = 'none';
+      }
+    }
+
+    // --- 2. FUNGSI LOGOUT ---
+    document.getElementById('logoutBtn').addEventListener('click', async (e) => {
+      e.preventDefault();
+      await fetch('/api/auth/logout', { method: 'POST' });
+      window.location.reload(); // Refresh halaman setelah logout
+    });
+
+    // --- 3. FUNGSI ENTER UNTUK SEARCH ---
+    function handleEnter(event) {
+      if (event.key === 'Enter') {
+        loadProducts();
+      }
+    }
+
+    // --- 4. LOAD PRODUK DARI DATABASE ---
+    async function loadProducts() {
+      const q = document.getElementById('search').value;
+      const res = await fetch(`/api/products?q=${q}`);
+      const data = await res.json();
+      
+      const grid = document.getElementById('productGrid');
+      grid.innerHTML = '';
+      
+      if (data.items.length === 0) {
+        grid.innerHTML = '<p style="color:#888;">Produk tidak ditemukan.</p>';
+        return;
+      }
+
+      data.items.forEach(p => {
+        // Gambar dan Nama Produk dibungkus tag <a> agar bisa diklik ke Detail
+        grid.innerHTML += `
+          <div class="card">
+            <a href="/product.html?id=${p.id}">
+              <img src="${p.image_url}" alt="${p.product_name}" onerror="this.src='/images/products/image.jpg'">
+            </a>
+            <div>
+              <a href="/product.html?id=${p.id}">
+                <h3>${p.product_name}</h3>
+              </a>
+              <p class="price">Rp ${Number(p.price).toLocaleString('id-ID')}</p>
+              <p style="font-size: 0.8rem; color: #888;">Stok: ${p.stock}</p>
+            </div>
+            <button onclick="addToCart(${p.id})">ADD TO CART</button>
+          </div>
+        `;
+      });
+    }
+
+    // --- 5. TAMBAH KE KERANJANG ---
+    async function addToCart(productId) {
+      const res = await fetch('/api/cart', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ product_id: productId, quantity: 1 })
+      });
+
+      if (res.ok) {
+        alert('Produk berhasil ditambahkan ke keranjang!');
+      } else {
+        const err = await res.json();
+        if (res.status === 401) {
+          alert('Kamu harus login terlebih dahulu untuk membeli!');
+          window.location.href = '/login.html';
+        } else {
+          alert(err.error || 'Gagal menambah ke keranjang.');
+        }
+      }
+    }
+
+    // Jalankan fungsi saat halaman dimuat
+    checkLogin();
+    loadProducts();
+  </script>
+</body>
+</html>

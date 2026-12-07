@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Cart — DRAEVEN</title>
+  <style>
+    body { background: #080808; color: white; font-family: sans-serif; padding: 2rem; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+    .btn-back { color: #888; text-decoration: none; font-size: 0.9rem; transition: 0.2s; }
+    .btn-back:hover { color: white; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 2rem; }
+    th, td { border: 1px solid #333; padding: 1rem; text-align: left; }
+    th { background: #111; color: silver; }
+    .total { font-size: 1.5rem; text-align: right; margin-bottom: 2rem; }
+    .btn-checkout { background: white; color: black; border: none; padding: 1rem 2rem; cursor: pointer; font-weight: bold; float: right; text-transform: uppercase; letter-spacing: 0.1em; }
+    .btn-checkout:hover { background: #ccc; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1 style="margin: 0;">Keranjang Belanja</h1>
+    <a href="/shop.html" class="btn-back">← Kembali ke Shop</a>
+  </div>
+  
+  <table>
+    <thead>
+      <tr>
+        <th>Produk</th><th>Harga</th><th>Jumlah</th><th>Subtotal</th>
+      </tr>
+    </thead>
+    <tbody id="cartBody"></tbody>
+  </table>
+  
+  <div class="total" id="totalPrice">Total: Rp 0</div>
+  <button class="btn-checkout" onclick="checkout()">CHECKOUT SEKARANG</button>
+
+  <script>
+    let currentTotal = 0;
+
+    async function loadCart() {
+      const res = await fetch('/api/cart');
+      if (!res.ok) {
+        alert('Silakan login terlebih dahulu!');
+        window.location.href = '/login.html';
+        return;
+      }
+      
+      const data = await res.json();
+      const tbody = document.getElementById('cartBody');
+      tbody.innerHTML = '';
+      
+      if (data.items.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#888;">Keranjang kosong</td></tr>';
+        document.getElementById('totalPrice').textContent = 'Total: Rp 0';
+        return;
+      }
+
+      data.items.forEach(item => {
+        const subtotal = item.price * item.quantity;
+        tbody.innerHTML += `
+          <tr>
+            <td>${item.product_name}</td>
+            <td>Rp ${Number(item.price).toLocaleString('id-ID')}</td>
+            <td>${item.quantity}</td>
+            <td>Rp ${Number(subtotal).toLocaleString('id-ID')}</td>
+          </tr>
+        `;
+      });
+
+      currentTotal = data.subtotal;
+      document.getElementById('totalPrice').textContent = `Total: Rp ${Number(currentTotal).toLocaleString('id-ID')}`;
+    }
+
+    async function checkout() {
+      if (currentTotal === 0) return alert('Keranjang masih kosong!');
+      
+      const confirmCheckout = confirm('Lanjutkan proses checkout?');
+      if (!confirmCheckout) return;
+
+      const payload = {
+        recipient_name: "Customer DRAEVEN",
+        phone: "08123456789",
+        shipping_address: "Jl. Gothic Luxury No. 1, Jakarta"
+      };
+
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json();
+      if (res.ok) {
+        alert(`Checkout Berhasil!\nNomor Pesanan: ${data.order_number}\nTotal: Rp ${Number(data.total).toLocaleString('id-ID')}`);
+        loadCart();
+      } else {
+        alert('Gagal checkout: ' + data.error);
+      }
+    }
+
+    loadCart();
+  </script>
+</body>
+</html>

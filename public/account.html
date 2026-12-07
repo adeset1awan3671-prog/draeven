@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>My Account — DRAEVEN</title>
+  <style>
+    body { background: #080808; color: white; font-family: sans-serif; padding: 2rem; }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; padding-bottom: 1rem; margin-bottom: 2rem; }
+    .header a { color: white; text-decoration: none; margin-left: 1rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+    th, td { border: 1px solid #333; padding: 1rem; text-align: left; }
+    th { background: #111; color: silver; }
+    .status { padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.8rem; font-weight: bold; }
+    .pending { background: #ffa500; color: black; }
+    .completed { background: #008000; color: white; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>MY ORDERS</h1>
+    <div>
+      <a href="/shop.html">Kembali ke Shop</a>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>No. Pesanan</th>
+        <th>Tanggal</th>
+        <th>Total</th>
+        <th>Status Pembayaran</th>
+        <th>Status Pesanan</th>
+      </tr>
+    </thead>
+    <tbody id="orderTable"></tbody>
+  </table>
+
+  <script>
+    async function loadOrders() {
+      const res = await fetch('/api/orders/my');
+      if (!res.ok) {
+        alert('Silakan login terlebih dahulu!');
+        window.location.href = '/login.html';
+        return;
+      }
+      
+      const orders = await res.json();
+      const tbody = document.getElementById('orderTable');
+      tbody.innerHTML = '';
+      
+      if (orders.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Belum ada pesanan.</td></tr>';
+        return;
+      }
+
+      orders.forEach(o => {
+        const date = new Date(o.created_at).toLocaleDateString('id-ID');
+        tbody.innerHTML += `
+          <tr>
+            <td>${o.order_number}</td>
+            <td>${date}</td>
+            <td>Rp ${Number(o.total_price).toLocaleString('id-ID')}</td>
+            <td>${o.payment_status.toUpperCase()}</td>
+            <td><span class="status ${o.order_status}">${o.order_status.toUpperCase()}</span></td>
+          </tr>
+        `;
+      });
+    }
+    loadOrders();
+  </script>
+</body>
+</html>

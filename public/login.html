@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Login — DRAEVEN</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    body { display: flex; justify-content: center; align-items: center; height: 100vh; background: #080808; }
+    .form-box { background: #111; padding: 3rem; border: 1px solid #222; width: 350px; text-align: center; }
+    h2 { font-family: serif; letter-spacing: 0.2em; margin-bottom: 2rem; }
+    input { width: 100%; padding: 1rem; margin-bottom: 1rem; background: transparent; border: 1px solid #444; color: white; }
+    button { width: 100%; padding: 1rem; background: white; color: black; border: none; cursor: pointer; font-weight: bold; letter-spacing: 0.1em; }
+    button:hover { background: #ccc; }
+  </style>
+</head>
+<body>
+  <div class="form-box">
+    <h2>DRAEVEN LOGIN</h2>
+    <form id="loginForm">
+      <input type="email" id="email" placeholder="Email" required>
+      <input type="password" id="password" placeholder="Password" required>
+      <button type="submit">LOGIN</button>
+    </form>
+    <p style="margin-top: 1rem; color: #888; font-size: 0.8rem;">Belum punya akun? <a href="/register.html" style="color: white;">Daftar di sini</a></p>
+  </div>
+
+  <script>
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+
+      const data = await res.json();
+      if (res.ok) {
+        // Cek Role, arahkan ke halaman yang sesuai
+        if (data.user.role === 'admin') {
+          window.location.href = '/admin/dashboard.html'; // Nanti kita buat ini
+        } else {
+          window.location.href = '/'; // Kembali ke Home jika customer
+        }
+      } else {
+        alert(data.error || 'Login gagal');
+      }
+    });
+  </script>
+</body>
+</html>

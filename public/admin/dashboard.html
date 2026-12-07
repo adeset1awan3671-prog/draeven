@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Dashboard — DRAEVEN</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #080808; color: white; font-family: 'Inter', sans-serif; display: flex; height: 100vh; overflow: hidden; }
+    h1, h2, h3 { font-family: serif; font-weight: 400; letter-spacing: 0.1em; margin: 0; }
+    
+    /* SIDEBAR */
+    .sidebar { width: 260px; background: #0d0d0d; border-right: 1px solid #222; padding: 2rem 1rem; display: flex; flex-direction: column; }
+    .sidebar h1 { text-align: center; margin-bottom: 3rem; font-size: 1.5rem; }
+    .menu-title { font-size: 0.7rem; color: #555; text-transform: uppercase; margin-bottom: 1rem; margin-top: 2rem; padding-left: 1rem; }
+    .sidebar a { display: block; padding: 0.8rem 1rem; color: #888; text-decoration: none; margin-bottom: 0.3rem; transition: 0.3s; border-radius: 5px; cursor: pointer; }
+    .sidebar a:hover, .sidebar a.active { background: rgba(192,192,192,0.1); color: white; border-left: 3px solid silver; }
+    .sidebar .logout { margin-top: auto; color: #ff4444; }
+    .sidebar .logout:hover { background: rgba(255,68,68,0.1); border-left: 3px solid #ff4444; }
+
+    /* MAIN CONTENT */
+    .main-content { flex: 1; padding: 2rem 3rem; overflow-y: auto; }
+    .page { display: none; }
+    .page.active { display: block; animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; border-bottom: 1px solid #222; padding-bottom: 1rem; }
+    .header h1 { font-size: 1.8rem; }
+
+    /* STAT CARDS */
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 2rem; }
+    .stat-card { background: #111; border: 1px solid #222; padding: 1.5rem; border-radius: 10px; }
+    .stat-card h3 { font-size: 0.8rem; color: #888; margin: 0 0 1rem 0; text-transform: uppercase; }
+    .stat-card .value { font-size: 1.8rem; font-weight: bold; color: silver; }
+
+    /* TABLE & PANEL */
+    .panel { background: #111; border: 1px solid #222; padding: 1.5rem; border-radius: 10px; margin-bottom: 2rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+    th, td { padding: 0.8rem; text-align: left; border-bottom: 1px solid #222; font-size: 0.9rem; }
+    th { color: #888; font-size: 0.8rem; text-transform: uppercase; }
+    
+    .btn-edit { background: #008080; color: white; border: none; padding: 0.4rem 0.8rem; cursor: pointer; border-radius: 3px; font-size: 0.8rem; margin-right: 5px; }
+    .btn-edit:hover { background: #00b3b3; }
+    .btn-delete { background: #8b0000; color: white; border: none; padding: 0.4rem 0.8rem; cursor: pointer; border-radius: 3px; font-size: 0.8rem; }
+    .btn-delete:hover { background: red; }
+    .btn-cancel { background: transparent; color: silver; border: 1px solid silver; padding: 0.4rem 0.8rem; cursor: pointer; border-radius: 3px; font-size: 0.8rem; display: none; margin-bottom: 1rem; }
+
+    /* FORM */
+    input, select { padding: 0.8rem; background: #080808; border: 1px solid #333; color: white; border-radius: 5px; width: 100%; margin-bottom: 1rem; }
+    label { display: block; font-size: 0.8rem; color: #888; margin-bottom: 0.3rem; }
+    .btn-submit { background: silver; color: black; border: none; padding: 1rem; width: 100%; cursor: pointer; font-weight: bold; border-radius: 5px; }
+    .btn-submit:hover { background: white; }
+    
+    .grid-2 { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; }
+  </style>
+</head>
+<body>
+
+  <aside class="sidebar">
+    <h1>DRAEVEN</h1>
+    <div class="menu-title">Main Menu</div>
+    <a onclick="showPage('dashboard')" class="active" id="menu-dashboard">Dashboard</a>
+    <a onclick="showPage('products')" id="menu-products">Products</a>
+    <a onclick="showPage('categories')" id="menu-categories">Categories</a>
+    <a onclick="showPage('orders')" id="menu-orders">Orders</a>
+    <a onclick="showPage('customers')" id="menu-customers">Customers</a>
+    <a onclick="showPage('messages')" id="menu-messages">Messages</a>
+    <a onclick="showPage('reports')" id="menu-reports">Reports</a>
+    <a onclick="showPage('settings')" id="menu-settings">Settings</a>
+    <a class="logout" onclick="logout()">Logout</a>
+  </aside>
+
+  <main class="main-content">
+    <!-- DASHBOARD -->
+    <div id="page-dashboard" class="page active">
+      <div class="header"><h1>Dashboard Overview</h1></div>
+      <div class="stats-grid">
+        <div class="stat-card"><h3>Total Revenue</h3><div class="value" id="statRevenue">Rp 0</div></div>
+        <div class="stat-card"><h3>Total Orders</h3><div class="value" id="statOrders">0</div></div>
+        <div class="stat-card"><h3>Total Customers</h3><div class="value" id="statCustomers">0</div></div>
+        <div class="stat-card"><h3>Total Products</h3><div class="value" id="statProducts">0</div></div>
+      </div>
+      <div class="panel">
+        <h2>Sales Growth</h2>
+        <canvas id="salesChart" height="100" style="margin-top: 1rem;"></canvas>
+      </div>
+    </div>
+
+    <!-- PRODUCTS -->
+    <div id="page-products" class="page">
+      <div class="header"><h1>Manage Products</h1></div>
+      <div class="grid-2">
+        <div class="panel">
+          <h2>Product List</h2>
+          <table id="productTable">
+            <thead><tr><th>Gambar</th><th>Nama</th><th>Harga</th><th>Stok</th><th>Aksi</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        
+        <div class="panel" style="height: fit-content;">
+          <button id="cancelBtn" class="btn-cancel" onclick="resetForm()">← Batal Edit</button>
+          
+          <h2 id="formTitle">Tambah Produk</h2>
+          <form id="productForm" style="margin-top: 1rem;">
+            <input type="hidden" id="productId">
+            
+            <input type="text" id="name" placeholder="Nama Produk" required>
+            <input type="number" id="price" placeholder="Harga" required>
+            <input type="number" id="stock" placeholder="Stok" required>
+            
+            <select id="category">
+              <option value="">Pilih Kategori</option>
+            </select>
+            
+            <input type="file" id="image" accept="image/jpeg, image/png" style="background:transparent; border:none; padding:0;">
+            <button type="submit" class="btn-submit" id="submitBtn" style="margin-top: 1rem;">SIMPAN PRODUK</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- CATEGORIES -->
+    <div id="page-categories" class="page">
+      <div class="header"><h1>Manage Categories</h1></div>
+      <div class="panel">
+        <table>
+          <thead><tr><th>ID</th><th>Category Name</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>T-Shirts</td><td>DRAEVEN T-Shirts collection</td></tr>
+            <tr><td>2</td><td>Hoodies</td><td>DRAEVEN Hoodies collection</td></tr>
+            <tr><td>3</td><td>Jackets</td><td>DRAEVEN Jackets collection</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    
+    <!-- ORDERS, CUSTOMERS, MESSAGES -->
+    <div id="page-orders" class="page">
+      <div class="header"><h1>Customer Orders</h1></div>
+      <div class="panel"><table id="orderTable"><thead><tr><th>No. Pesanan</th><th>Customer</th><th>Total</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div id="page-customers" class="page">
+      <div class="header"><h1>Registered Customers</h1></div>
+      <div class="panel"><table id="customerTable"><thead><tr><th>Nama</th><th>Email</th><th>Terdaftar Pada</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div id="page-messages" class="page">
+      <div class="header"><h1>Customer Messages</h1></div>
+      <div class="panel"><table id="messageTable"><thead><tr><th>Nama</th><th>Email</th><th>Subjek</th><th>Pesan</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    
+    <!-- REPORTS -->
+    <div id="page-reports" class="page">
+      <div class="header"><h1>Reports & Analytics</h1></div>
+      <div class="panel">
+        <h2>Laporan Transaksi</h2>
+        <p style="color: #888; margin-bottom: 1.5rem; margin-top: 0.5rem;">Unduh data seluruh pesanan pelanggan dalam format CSV (bisa dibuka di Excel).</p>
+        <button onclick="exportCSV()" class="btn-submit" style="width: auto; padding: 1rem 2rem;">DOWNLOAD LAPORAN (CSV)</button>
+      </div>
+    </div>
+
+    <!-- SETTINGS (DIPERBARUI) -->
+    <div id="page-settings" class="page">
+      <div class="header"><h1>Settings</h1></div>
+      <div class="panel" style="max-width: 600px;">
+        <h2>Profil Admin</h2>
+        <p style="color: #888; margin-bottom: 1.5rem; margin-top: 0.5rem;">Ubah data akun administrator Anda di sini.</p>
+        
+        <form id="settingsForm">
+          <label>Nama Lengkap</label>
+          <input type="text" id="setName" required>
+          
+          <label>Email</label>
+          <input type="email" id="setEmail" required>
+          
+          <label>Password Baru (Kosongkan jika tidak ingin ganti)</label>
+          <input type="password" id="setPassword" placeholder="••••••••">
+          
+          <button type="submit" class="btn-submit" style="margin-top: 1rem;">SIMPAN PERUBAHAN</button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // --- 1. NAVIGASI ---
+    function showPage(pageId) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.sidebar a').forEach(a => a.classList.remove('active'));
+      document.getElementById('page-' + pageId).classList.add('active');
+      document.getElementById('menu-' + pageId).classList.add('active');
+
+      if (pageId === 'dashboard') loadStats();
+      if (pageId === 'products') {
+        loadProducts();
+        loadCategories();
+      }
+      if (pageId === 'orders') loadOrders();
+      if (pageId === 'customers') loadCustomers();
+      if (pageId === 'messages') loadMessages();
+      if (pageId === 'settings') loadSettings(); // <-- TAMBAHAN UNTUK SETTINGS
+    }
+
+    // --- 2. LOAD KATEGORI DARI DATABASE ---
+    async function loadCategories() {
+      const res = await fetch('/api/categories');
+      const categories = await res.json();
+      const select = document.getElementById('category');
+      select.innerHTML = '<option value="">Pilih Kategori</option>';
+      categories.forEach(c => {
+        select.innerHTML += `<option value="${c.id}">${c.category_name}</option>`;
+      });
+    }
+
+    // --- 3. LOAD DASHBOARD ---
+    async function loadStats() {
+      const res = await fetch('/api/admin/stats');
+      if(!res.ok) return;
+      const data = await res.json();
+      document.getElementById('statRevenue').textContent = `Rp ${Number(data.revenue).toLocaleString('id-ID')}`;
+      document.getElementById('statOrders').textContent = data.orders;
+      document.getElementById('statCustomers').textContent = data.customers;
+      document.getElementById('statProducts').textContent = data.products;
+
+      const ctx = document.getElementById('salesChart').getContext('2d');
+      if(window.myChart) window.myChart.destroy();
+      window.myChart = new Chart(ctx, {
+        type: 'line',
+        data: { labels: data.chart.map(c => c.month), datasets: [{ label: 'Orders', data: data.chart.map(c => c.orders), borderColor: '#c0c0c0', backgroundColor: 'rgba(192,192,192,0.1)', tension: 0.4, fill: true }] },
+        options: { plugins: { legend: { display: false } }, scales: { y: { grid: { color: '#222' }, ticks: { color: '#888' } }, x: { grid: { display: false }, ticks: { color: '#888' } } } }
+      });
+    }
+
+    // --- 4. LOAD PRODUK ---
+    async function loadProducts() {
+      const res = await fetch('/api/products');
+      const data = await res.json();
+      const tbody = document.querySelector('#productTable tbody');
+      tbody.innerHTML = '';
+      data.items.forEach(p => {
+        tbody.innerHTML += `
+          <tr>
+            <td><img src="${p.image_url}" style="width:40px; height:40px; object-fit:cover;" onerror="this.src='/images/products/image.jpg'"></td>
+            <td>${p.product_name}</td>
+            <td>Rp ${Number(p.price).toLocaleString('id-ID')}</td>
+            <td>${p.stock}</td>
+            <td>
+              <button class="btn-edit" onclick="editProduct(${p.id}, '${p.product_name}', ${p.price}, ${p.stock}, '${p.category_id}')">Edit</button>
+              <button class="btn-delete" onclick="deleteProduct(${p.id})">Hapus</button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    // --- 5. FUNGSI FORM (CREATE & UPDATE) ---
+    const form = document.getElementById('productForm');
+    const formTitle = document.getElementById('formTitle');
+    const submitBtn = document.getElementById('submitBtn');
+    const cancelBtn = document.getElementById('cancelBtn');
+    const productIdInput = document.getElementById('productId');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = productIdInput.value;
+      
+      const formData = new FormData();
+      formData.append('product_name', document.getElementById('name').value);
+      formData.append('price', document.getElementById('price').value);
+      formData.append('stock', document.getElementById('stock').value);
+      formData.append('category_id', document.getElementById('category').value || null);
+      formData.append('description', 'Produk DRAEVEN');
+      
+      const imageFile = document.getElementById('image').files[0];
+      if (imageFile) formData.append('image', imageFile);
+
+      const method = id ? 'PUT' : 'POST';
+      const url = id ? `/api/products/${id}` : '/api/products';
+
+      const res = await fetch(url, { method: method, body: formData });
+      
+      if (res.ok) {
+        alert(id ? 'Produk berhasil diupdate!' : 'Produk berhasil ditambahkan!');
+        resetForm();
+        loadProducts();
+      } else {
+        alert('Gagal menyimpan produk.');
+      }
+    });
+
+    function editProduct(id, name, price, stock, category_id) {
+      productIdInput.value = id;
+      document.getElementById('name').value = name;
+      document.getElementById('price').value = price;
+      document.getElementById('stock').value = stock;
+      document.getElementById('category').value = category_id || '';
+      formTitle.textContent = 'Edit Produk';
+      submitBtn.textContent = 'UPDATE PRODUK';
+      submitBtn.style.background = '#008080';
+      cancelBtn.style.display = 'block';
+    }
+
+    function resetForm() {
+      form.reset();
+      productIdInput.value = '';
+      formTitle.textContent = 'Tambah Produk';
+      submitBtn.textContent = 'SIMPAN PRODUK';
+      submitBtn.style.background = 'silver';
+      cancelBtn.style.display = 'none';
+    }
+
+    // --- 6. FUNGSI HAPUS ---
+    async function deleteProduct(id) {
+      if (!confirm('Yakin ingin menghapus produk ini?')) return;
+      await fetch(`/api/products/${id}`, { method: 'DELETE' });
+      loadProducts();
+    }
+
+    // --- 7. LOAD DATA LAINNYA ---
+    async function loadOrders() {
+      const res = await fetch('/api/admin/orders');
+      const data = await res.json();
+      const tbody = document.querySelector('#orderTable tbody');
+      tbody.innerHTML = '';
+      data.forEach(o => {
+        tbody.innerHTML += `<tr><td>${o.order_number}</td><td>${o.customer_name || 'Unknown'}</td><td>Rp ${Number(o.total_price).toLocaleString('id-ID')}</td><td>${o.order_status.toUpperCase()}</td></tr>`;
+      });
+    }
+
+    async function loadCustomers() {
+      const res = await fetch('/api/admin/customers');
+      const data = await res.json();
+      const tbody = document.querySelector('#customerTable tbody');
+      tbody.innerHTML = '';
+      data.forEach(c => {
+        tbody.innerHTML += `<tr><td>${c.name}</td><td>${c.email}</td><td>${new Date(c.created_at).toLocaleDateString('id-ID')}</td></tr>`;
+      });
+    }
+
+    async function loadMessages() {
+      const res = await fetch('/api/admin/messages');
+      const data = await res.json();
+      const tbody = document.querySelector('#messageTable tbody');
+      tbody.innerHTML = '';
+      if(data.length === 0) tbody.innerHTML = '<tr><td colspan="4">Belum ada pesan</td></tr>';
+      data.forEach(m => {
+        tbody.innerHTML += `<tr><td>${m.name}</td><td>${m.email}</td><td>${m.subject}</td><td>${m.message}</td></tr>`;
+      });
+    }
+
+    // --- 8. SETTINGS (LOAD & UPDATE PROFIL) ---
+    async function loadSettings() {
+      const res = await fetch('/api/auth/me');
+      const data = await res.json();
+      if (data.user) {
+        document.getElementById('setName').value = data.user.name;
+        document.getElementById('setEmail').value = data.user.email;
+      }
+    }
+
+    document.getElementById('settingsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('setName').value;
+      const email = document.getElementById('setEmail').value;
+      const password = document.getElementById('setPassword').value;
+
+      const res = await fetch('/api/auth/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password })
+      });
+
+      if (res.ok) {
+        alert('Profil berhasil diperbarui!');
+        document.getElementById('setPassword').value = '';
+      } else {
+        alert('Gagal memperbarui profil.');
+      }
+    });
+
+    // --- 9. EXPORT CSV ---
+    async function exportCSV() {
+      const res = await fetch('/api/admin/orders');
+      const orders = await res.json();
+      if (orders.length === 0) return alert('Belum ada data pesanan.');
+      
+      let csvContent = "data:text/csv;charset=utf-8,No Pesanan,Nama Penerima,Total Harga,Status,Tanggal\n";
+      orders.forEach(o => {
+        csvContent += `${o.order_number},${o.recipient_name},${o.total_price},${o.order_status},${new Date(o.created_at).toLocaleDateString('id-ID')}\n`;
+      });
+      
+      const link = document.createElement("a");
+      link.setAttribute("href", encodeURI(csvContent));
+      link.setAttribute("download", "laporan_draeven.csv");
+      document.body.appendChild(link); link.click(); document.body.removeChild(link);
+    }
+
+    async function logout() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      window.location.href = '/login.html';
+    }
+
+    // Jalankan saat pertama kali load
+    loadStats();
+    loadCategories(); 
+  </script>
+</body>
+</html>
